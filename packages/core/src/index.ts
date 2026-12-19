@@ -8,3 +8,4 @@ export * from "./extract";
 export * from "./countries";
 export * from "./fieldmap";
 export * from "./password";
+export * from "./license";

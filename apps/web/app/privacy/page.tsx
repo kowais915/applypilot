@@ -45,10 +45,14 @@ export default function Privacy() {
       </ul>
       <p className="mt-3">ApplyPilot has no server on the free plan, uses no analytics or tracking, and never sells or shares your data.</p>
 
-      <H>Cloud plan (coming later)</H>
+      <H>Cloud plan</H>
       <p className="mt-3">
-        The optional Cloud plan will add an account, payments, AI requests through our server, and end-to-end encrypted sync. This page will be updated before it launches, and nothing changes for you unless you sign up.
+        Cloud is optional. Payments are handled by Polar (polar.sh), our merchant of record: Polar collects your email and payment details and issues your license key. We never see your card.
       </p>
+      <p className="mt-3">
+        When you activate a key, the extension sends that key, a label such as “Chrome on Mac” and Polar’s activation ID to Polar, and checks again about once a day. The key is stored in your encrypted vault and is left out of profile exports. Nothing is sent to Polar if you don’t use Cloud.
+      </p>
+      <p className="mt-3">AI requests through our server will be described here before that feature goes live.</p>
 
       <H>Contact</H>
       <p className="mt-3">

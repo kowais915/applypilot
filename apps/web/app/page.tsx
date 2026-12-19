@@ -306,9 +306,13 @@ function Pricing() {
             items={cloud}
             featured
             cta={
-              <span className="inline-flex rounded-full bg-ink px-5 py-2.5 text-[15px] font-semibold text-white">
-                {SITE.cloudAvailable ? "Start Cloud" : "Cloud opens soon"}
-              </span>
+              SITE.cloudAvailable ? (
+                <a href={SITE.cloudCheckoutUrl} className="inline-flex rounded-full bg-ink px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-black">
+                  Start Cloud
+                </a>
+              ) : (
+                <span className="inline-flex rounded-full bg-ink px-5 py-2.5 text-[15px] font-semibold text-white">Cloud opens soon</span>
+              )
             }
           />
         </div>

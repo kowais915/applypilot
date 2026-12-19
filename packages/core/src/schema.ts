@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CloudLicense } from "./license";
 
 /**
  * Data model for ApplyPilot.
@@ -251,7 +252,7 @@ export type Application = z.infer<typeof Application>;
 
 /**
  * AI adapters (phase 2 runtime, configured now).
- * - "applypilot_cloud": our NestJS proxy → DeepSeek, rate-limited, Cloud plan only.
+ * - "applypilot_cloud": our cloud proxy → DeepSeek, rate-limited, Cloud plan only.
  * - BYO providers: user's own key, kept in the encrypted vault, called directly from the extension.
  * Only field labels/options are ever sent for mapping — never profile values or documents
  * unless the user explicitly triggers letter drafting.
@@ -322,6 +323,8 @@ export const VaultData = z.object({
   applications: z.array(Application).default([]),
   learned: z.array(LearnedAnswer).default([]),
   ai: AiSettings.default({}),
+  /** ApplyPilot Cloud license for this browser (Polar key + activation). */
+  cloud: CloudLicense.optional(),
 });
 export type VaultData = z.infer<typeof VaultData>;
 

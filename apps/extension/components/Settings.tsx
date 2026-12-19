@@ -1,5 +1,18 @@
 import { useEffect, useState } from "react";
-import { AI_PROVIDERS, aiSettingsValid, presetFor, type AiProviderKind } from "@applypilot/core";
+import {
+  AI_PROVIDERS,
+  POLAR,
+  activateLicense,
+  aiSettingsValid,
+  deactivateLicense,
+  licenseNeedsRecheck,
+  licenseUsable,
+  looksLikeLicenseKey,
+  maskLicenseKey,
+  presetFor,
+  validateLicense,
+  type AiProviderKind,
+} from "@applypilot/core";
 import { useData, useStore } from "@/lib/store";
 import { Button, Card, Field, Select, Text } from "./ui";
 
@@ -64,6 +77,107 @@ function AutoFillSwitch() {
   );
 }
 
+function browserLabel(): string {
+  const ua = navigator.userAgent;
+  const os = /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "computer";
+  return `Chrome on ${os}`;
+}
+
+function CloudCard() {
+  const [data, update] = useData();
+  const lic = data.cloud;
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const active = licenseUsable(lic);
+
+  // Re-check once a day while the panel is open; a cancelled subscription turns Cloud off.
+  useEffect(() => {
+    if (!lic || !licenseNeedsRecheck(lic)) return;
+    void validateLicense(lic).then((r) => {
+      if (r.ok) update((d) => ({ ...d, cloud: r.license }));
+      else if (r.reason === "not_found") update((d) => (d.cloud ? { ...d, cloud: { ...d.cloud, status: "invalid" } } : d));
+      // network/unexpected: keep the last good check; the grace period covers short outages.
+    });
+  }, [lic?.checkedAt]);
+
+  async function activate() {
+    setBusy(true);
+    setMsg(null);
+    const r = await activateLicense(key, browserLabel());
+    setBusy(false);
+    if (!r.ok) return setMsg(r.message);
+    update((d) => ({ ...d, cloud: r.license }));
+    setKey("");
+    setMsg("Cloud is on in this browser.");
+  }
+
+  async function remove() {
+    if (!lic) return;
+    setBusy(true);
+    await deactivateLicense(lic);
+    update((d) => ({ ...d, cloud: undefined }));
+    setBusy(false);
+    setMsg("Removed from this browser. Your subscription isn't affected.");
+  }
+
+  return (
+    <Card title="ApplyPilot Cloud">
+      {lic && active ? (
+        <>
+          <p className="text-[12px]">
+            <b>Active</b> with key <code>{maskLicenseKey(lic.key)}</code>
+            {lic.email ? ` (${lic.email})` : ""}.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="ghost" onClick={() => void chrome.tabs.create({ url: POLAR.portalUrl })}>
+              Manage subscription
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={() => void remove()}>
+              Remove from this browser
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          {lic && !active && (
+            <p className="rounded-md bg-mark/30 px-3 py-2 text-[12px]">
+              Your Cloud key <code>{maskLicenseKey(lic.key)}</code> isn&apos;t active any more. Renew it, or paste a new key below.
+            </p>
+          )}
+          <p className="text-[12px] text-muted">
+            Cloud adds hosted AI for $1.99 a month. Filling works without it. After you buy, Polar emails you a key that starts with AP-.
+          </p>
+          <div className="flex gap-2">
+            <input
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="AP-XXXX-XXXX-XXXX"
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && looksLikeLicenseKey(key) && void activate()}
+            />
+            <Button disabled={busy || !looksLikeLicenseKey(key)} onClick={() => void activate()}>
+              Activate
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="ghost" onClick={() => void chrome.tabs.create({ url: POLAR.checkoutUrl })}>
+              Get Cloud ($1.99/mo)
+            </Button>
+            {lic && (
+              <Button variant="ghost" onClick={() => update((d) => ({ ...d, cloud: undefined }))}>
+                Forget old key
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+      {msg && <p className="text-[12px]">{msg}</p>}
+    </Card>
+  );
+}
+
 export function Settings() {
   const [data, update] = useData();
   const store = useStore();
@@ -74,8 +188,8 @@ export function Settings() {
   const [confirmReset, setConfirmReset] = useState("");
 
   function exportProfile() {
-    // Export excludes AI key and document blobs.
-    const { ai: _ai, ...rest } = data;
+    // Export excludes the AI key, the Cloud license and document blobs.
+    const { ai: _ai, cloud: _cloud, ...rest } = data;
     const blob = new Blob([JSON.stringify(rest, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -88,6 +202,7 @@ export function Settings() {
       <Card title="Filling">
         <AutoFillSwitch />
       </Card>
+      <CloudCard />
       <Card title="AI assist">
         <p className="text-[12px] text-muted">
           Used only when the rule-based matcher is unsure (phase 2). Only field labels and options are sent — never your profile values or documents.
@@ -105,7 +220,9 @@ export function Settings() {
         <p className="text-[12px] text-muted">{preset.note}</p>
 
         {preset.plan === "cloud" && (
-          <p className="rounded-md bg-mark/30 px-3 py-2 text-[12px]">Requires ApplyPilot Cloud ($1.99/mo). Sign-in arrives in a later release.</p>
+          <p className="rounded-md bg-mark/30 px-3 py-2 text-[12px]">
+            {licenseUsable(data.cloud) ? "Uses your ApplyPilot Cloud subscription." : "Needs ApplyPilot Cloud. Activate a key in the card above."}
+          </p>
         )}
         {(ai.provider === "openai_compatible" || ai.provider === "ollama" || preset.needsKey) && (
           <>

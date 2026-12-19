@@ -7,7 +7,7 @@ Everything to paste is below, in the order the dashboard asks for it. Images are
 - A Google account for publishing. Its email is permanent and shown to users; a separate one (e.g. `applypilot.dev@gmail.com`) is a good idea.
 - A card for the one-time $5 developer fee.
 - `applypilot-chrome.zip` (from the GitHub release, or `npm run zip:ext` → `apps/extension/.output/applypilot-0.1.0-chrome.zip`).
-- Privacy policy live at https://applypilot-psi-hazel.vercel.app/privacy (push the updated page first, see step 7).
+- Privacy policy live at https://applypilot.owaisbuilds.com/privacy (push the updated page first, see step 7).
 
 ## 1. Register
 
@@ -58,7 +58,7 @@ ApplyPilot is independent and not affiliated with uni-assist, HIS eG or any univ
 - **Screenshots** (1280×800, in this order): `screenshot-1-autofill.png`, `screenshot-2-setup.png`, `screenshot-3-yours.png`
 - **Small promo tile:** `promo-small-440x280.png`
 - **Official URL:** leave empty (needs a verified domain)
-- **Homepage URL:** https://applypilot-psi-hazel.vercel.app
+- **Homepage URL:** https://applypilot.owaisbuilds.com
 - **Support URL:** https://github.com/kowais915/applypilot/issues
 
 ## 4. Privacy tab
@@ -81,6 +81,7 @@ ApplyPilot fills university application and registration forms from the user's o
 | `tabs` | Reads the current tab's address to show which application portal is open and to match the fill report to that page. |
 | Host permission `https://*/qisserver/*` | HISinOne, the application system most German universities use, always runs under the path /qisserver/ on each university's own domain. This lets ApplyPilot fill those application forms automatically. It runs on no other pages. |
 | Host permission `https://my.uni-assist.de/*`, `https://mya-backend.uni-assist.de/*` | uni-assist is the central application service for international applicants to German universities; ApplyPilot fills its forms. |
+| Host permission `https://api.polar.sh/*` | Polar is the payment provider for the optional ApplyPilot Cloud plan. When the user pastes a Cloud license key, the extension activates and periodically re-validates it with Polar's public license-key API. No other data is sent. |
 | Optional host permissions `https://*/*`, `http://*/*` | Requested one site at a time, only when the user presses "Fill this page" on a university portal that isn't HISinOne or uni-assist. Never granted without the user's click. |
 
 **Remote code:** No, I am not using remote code. (Everything, including the PDF reader, is bundled in the package.)
@@ -100,7 +101,7 @@ Tick all three certifications:
 - [x] I do not use or transfer user data for purposes that are unrelated to my item's single purpose
 - [x] I do not use or transfer user data to determine creditworthiness or for lending purposes
 
-**Privacy policy URL:** https://applypilot-psi-hazel.vercel.app/privacy
+**Privacy policy URL:** https://applypilot.owaisbuilds.com/privacy
 
 ## 5. Distribution tab
 
