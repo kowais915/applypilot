@@ -1,0 +1,36 @@
+@import "@fontsource-variable/archivo/wdth.css";
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #14161a;
+  --color-paper: #f7f8f5;
+  --color-line: #dfe3dc;
+  --color-muted: #6b6a66;
+  --color-mark: #ffd400;
+  --color-ok: #1f7a4d;
+  --color-warn: #b25e09;
+  --color-lock: #15171c;
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html,
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 13px;
+}
+
+input,
+select,
+textarea {
+  @apply w-full rounded-md border border-line bg-white px-2.5 py-1.5 text-[13px] outline-none transition;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  @apply border-ink ring-2 ring-mark/60;
+}
+input[type="checkbox"] {
+  @apply h-4 w-4 w-auto accent-ink;
+}

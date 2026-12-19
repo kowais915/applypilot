@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+/*
+  ApplyPilot tokens
+  Two colours only.
+  Yellow = what ApplyPilot fills (highlighter)
+  Black  = what you do, and the stop
+*/
+@theme {
+  --color-paper: #f7f8f5;
+  --color-grid: #e4e8e1;
+  --color-ink: #15171c;
+  --color-ink-2: #3a3f47;
+  --color-muted: #6a707a;
+  --color-hl: #ffd400;
+  --color-pen: #15171c;
+  --color-pen-deep: #000000;
+  --color-stamp: #15171c;
+
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-feature-settings: "ss01", "tnum" 0;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Condensed display cut of Archivo: German-signage feel */
+.display {
+  font-stretch: 72%;
+  font-weight: 800;
+  letter-spacing: -0.012em;
+  line-height: 0.92;
+}
+.display-md {
+  font-stretch: 78%;
+  font-weight: 750;
+  letter-spacing: -0.008em;
+  line-height: 1;
+}
+
+/* form-paper grid */
+.graph {
+  background-image:
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* highlighter stroke that sweeps in once */
+.marker {
+  background-image: linear-gradient(100deg, transparent 0 1%, var(--color-hl) 2% 98%, transparent 99%);
+  background-repeat: no-repeat;
+  background-size: 100% 78%;
+  background-position: 0 70%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0 0.06em;
+  margin: 0 -0.06em;
+  animation: sweep 900ms cubic-bezier(.6, 0, .2, 1) 200ms both;
+}
+@keyframes sweep {
+  from {
+    background-size: 0% 78%;
+  }
+  to {
+    background-size: 100% 78%;
+  }
+}
+
+.stamp {
+  animation: stamp 260ms cubic-bezier(.2, 1.6, .4, 1) both;
+  mix-blend-mode: multiply;
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-8deg) scale(1.6);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-pen);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker,
+  .stamp {
+    animation: none;
+  }
+}

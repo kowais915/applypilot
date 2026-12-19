@@ -1,0 +1,18 @@
+{
+  "name": "applypilot",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:ext": "npm run dev -w @applypilot/extension",
+    "build:ext": "npm run build -w @applypilot/extension",
+    "zip:ext": "npm run zip -w @applypilot/extension",
+    "dev:web": "npm run dev -w @applypilot/web",
+    "build:web": "npm run build -w @applypilot/web",
+    "test": "npm run test -w @applypilot/core",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

@@ -1,0 +1,16 @@
+node_modules
+.output
+.wxt
+.next
+dist
+out
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+*.pem
+*.key
+*.crx
+.vercel
+next-env.d.ts
