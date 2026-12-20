@@ -28,7 +28,7 @@ export default function Privacy() {
 
       <H>Where it is stored</H>
       <p className="mt-3">
-        Everything above is stored only in your browser, in IndexedDB, encrypted with AES-256-GCM. The key is created on your device and can’t be exported by any script; you can also add a passphrase. Uninstalling the extension or using “Delete vault” in its settings removes it.
+        Everything above is stored only in your browser, in IndexedDB, encrypted with AES-256-GCM. The key is created on your device and can’t be exported by any script. Uninstalling the extension or using “Delete vault” in its settings removes it.
       </p>
 
       <H>What leaves your computer</H>
@@ -40,19 +40,28 @@ export default function Privacy() {
           <b>To Chrome’s password manager:</b> when you register, Chrome may offer to save the password to your Google account. That is Chrome’s feature and is your choice.
         </li>
         <li>
-          <b>To an AI provider, only if you connect one:</b> the text labels of form fields it couldn’t match (for example “Date of birth”), never your answers or documents, sent directly from your browser to the provider you chose.
+          <b>To an AI provider, only if you choose one and press an AI button:</b> to match fields, the labels of fields it couldn’t match (for example “Geburtsort”) and the names of the profile fields you have, never the values. To draft a long answer, the question plus only the details you tick (for example your latest degree). With your own key this goes straight from your browser to the provider you chose; with Cloud it goes through our server.
         </li>
       </ul>
       <p className="mt-3">ApplyPilot has no server on the free plan, uses no analytics or tracking, and never sells or shares your data.</p>
 
       <H>Cloud plan</H>
-      <p className="mt-3">
-        Cloud is optional. Payments are handled by Polar (polar.sh), our merchant of record: Polar collects your email and payment details and issues your license key. We never see your card.
-      </p>
-      <p className="mt-3">
-        When you activate a key, the extension sends that key, a label such as “Chrome on Mac” and Polar’s activation ID to Polar, and checks again about once a day. The key is stored in your encrypted vault and is left out of profile exports. Nothing is sent to Polar if you don’t use Cloud.
-      </p>
-      <p className="mt-3">AI requests through our server will be described here before that feature goes live.</p>
+      <p className="mt-3">Cloud is optional. Nothing on this page changes unless you sign up.</p>
+      <ul className="mt-3 list-disc space-y-2 pl-5">
+        <li>
+          <b>Account:</b> Clerk (clerk.com) handles sign-in. We store your email and Clerk user ID.
+        </li>
+        <li>
+          <b>Payments:</b> Polar (polar.sh) is our merchant of record. Polar collects your payment details and handles tax; we never see your card. We store your subscription status and renewal date.
+        </li>
+        <li>
+          <b>Connected browsers:</b> when you connect a browser, the extension keeps a sign-in token in its encrypted vault. We store a hash of that token and a label like “Chrome on Mac” so you can disconnect it from your account page.
+        </li>
+        <li>
+          <b>AI requests:</b> when you use Cloud AI, the text of that request goes through our server to DeepSeek and the answer comes back. We don&apos;t store the text. We count your requests and tokens per day to enforce the limits.
+        </li>
+      </ul>
+      <p className="mt-3">Your profile and documents are never uploaded, on any plan. To delete your account, email or open an issue and we remove it, including your usage records.</p>
 
       <H>Contact</H>
       <p className="mt-3">

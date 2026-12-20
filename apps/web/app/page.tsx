@@ -260,7 +260,7 @@ function Ai() {
         <div className="rounded-2xl bg-paper/90 p-1 lg:bg-transparent lg:p-0">
           <H2 className="!text-[40px] sm:!text-[56px]">AI only where the rules run out.</H2>
           <p className="mt-6 max-w-lg text-[18px] leading-[1.6] text-ink-2">
-            Known portals are handled by exact adapters, no AI. On unfamiliar forms, AI can match labels to your profile, and only the labels are sent, never your answers or documents. Cloud includes DeepSeek, or you can plug in your own key, which stays encrypted on your device.
+            Known portals are filled by exact rules, no AI. When a form has fields ApplyPilot doesn&apos;t know, one click asks an AI which of your profile fields they mean; it sees the field names, never your answers. It can also draft long answers from the details you tick, for you to edit. Use Cloud, or your own key for free.
           </p>
         </div>
         <ul className="flex flex-wrap gap-2.5 lg:justify-end">
@@ -288,10 +288,10 @@ function Pricing() {
   ];
   const cloud = [
     "Everything in Free",
-    "DeepSeek AI included, with fair-use limits",
-    "Drafts of motivation letters and free-text answers, for you to edit",
-    "End-to-end encrypted sync between devices",
-    "Email reminders for deadlines and portal openings",
+    "AI included: matching unknown fields and drafting long answers",
+    "Up to 100 AI requests a day",
+    "One account for all your browsers",
+    "Cancel any time",
   ];
   return (
     <section id="pricing" className="py-24 sm:py-32">
@@ -307,7 +307,7 @@ function Pricing() {
             featured
             cta={
               SITE.cloudAvailable ? (
-                <a href={SITE.cloudCheckoutUrl} className="inline-flex rounded-full bg-ink px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-black">
+                <a href={SITE.cloudUpgradeUrl} className="inline-flex rounded-full bg-ink px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-black">
                   Start Cloud
                 </a>
               ) : (
@@ -386,7 +386,7 @@ isDeclaration("Ich versichere, dass …")
 function Faq() {
   const qa: [string, string][] = [
     ["Does it submit my application?", "No. It stops on the last page before Submit, every time. You read the report, tick the declaration and press Submit yourself."],
-    ["Where is my data stored?", "In your browser, encrypted with AES-256 using a key that can’t be exported from it. On the free plan nothing goes to any server. If other people use your computer, you can add a passphrase lock in settings."],
+    ["Where is my data stored?", "In your browser, encrypted with AES-256 using a key that can’t be exported from it. On the free plan nothing goes to any server."],
     ["Which portals does it work on?", "uni-assist and HISinOne come first, then CAMPUSonline and others. On any other form, a matcher that reads English and German labels fills what it’s confident about, flags the rest, and remembers your corrections next time."],
     ["What if it fills something wrong?", "Uncertain answers are flagged in the report with a link straight to the field. Every value is read back after filling, and the page’s own error messages are picked up too."],
     ["What about passwords?", "When you register, ApplyPilot creates a strong password that fits the portal’s rules, keeps it encrypted in your vault, and Chrome offers to save it to your Google account. Next time it fills the login for you. You can always type your own instead."],

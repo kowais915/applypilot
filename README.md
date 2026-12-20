@@ -29,7 +29,7 @@ Load manually: `chrome://extensions` → Developer mode → **Load unpacked** �
 2. Never ticks declarations, terms or privacy consents.
 3. Never solves captchas/security questions or enters verification codes. Portal passwords: generated to the portal's rules, stored only in the encrypted vault, tagged `new-password` so Chrome offers to save them to the user's Google account; the user can type their own instead.
 4. Never clicks the final "Create account / Registrieren".
-5. All data local: IndexedDB, AES-256-GCM, PBKDF2-SHA256 (600k) key from the user's passphrase.
+5. All data local: IndexedDB, AES-256-GCM, with a non-extractable key generated on the device.
 6. Never invents data. Missing → empty + ⚠️.
 7. Never blocks on questions mid-run; only hard blockers pause.
 

@@ -6,7 +6,7 @@ Everything to paste is below, in the order the dashboard asks for it. Images are
 
 - A Google account for publishing. Its email is permanent and shown to users; a separate one (e.g. `applypilot.dev@gmail.com`) is a good idea.
 - A card for the one-time $5 developer fee.
-- `applypilot-chrome.zip` (from the GitHub release, or `npm run zip:ext` → `apps/extension/.output/applypilot-0.1.0-chrome.zip`).
+- `applypilot-chrome.zip` (from the GitHub release, or `npm run zip:ext` → `apps/extension/.output/applypilot-0.2.0-chrome.zip`).
 - Privacy policy live at https://applypilot.owaisbuilds.com/privacy (push the updated page first, see step 7).
 
 ## 1. Register
@@ -39,6 +39,7 @@ WHAT IT DOES FOR YOU
 • Creates a strong password when you register on a portal, keeps it encrypted, and lets Chrome offer to save it to your Google account.
 • Learns: when you fill a field it couldn't, it remembers the answer for next time.
 • Tracks your applications, portal accounts and deadlines.
+• Optional AI, only when you click: matches fields it doesn't recognise (the AI sees field names, never your answers) and drafts long answers like motivation letters from details you choose, for you to edit. Use ApplyPilot Cloud or your own key (DeepSeek, OpenAI, Anthropic, OpenAI-compatible, Ollama, or Chrome's built-in AI).
 
 WHAT IT NEVER DOES
 • Never presses Submit, Register or any payment button.
@@ -81,7 +82,7 @@ ApplyPilot fills university application and registration forms from the user's o
 | `tabs` | Reads the current tab's address to show which application portal is open and to match the fill report to that page. |
 | Host permission `https://*/qisserver/*` | HISinOne, the application system most German universities use, always runs under the path /qisserver/ on each university's own domain. This lets ApplyPilot fill those application forms automatically. It runs on no other pages. |
 | Host permission `https://my.uni-assist.de/*`, `https://mya-backend.uni-assist.de/*` | uni-assist is the central application service for international applicants to German universities; ApplyPilot fills its forms. |
-| Host permission `https://api.polar.sh/*` | Polar is the payment provider for the optional ApplyPilot Cloud plan. When the user pastes a Cloud license key, the extension activates and periodically re-validates it with Polar's public license-key API. No other data is sent. |
+| Host permission `https://app.applypilot.owaisbuilds.com/*` | ApplyPilot's own server for the optional Cloud plan: checks the user's subscription and, when the user asks for AI help, forwards that request. Used only after the user connects a Cloud account. |
 | Optional host permissions `https://*/*`, `http://*/*` | Requested one site at a time, only when the user presses "Fill this page" on a university portal that isn't HISinOne or uni-assist. Never granted without the user's click. |
 
 **Remote code:** No, I am not using remote code. (Everything, including the PDF reader, is bundled in the package.)

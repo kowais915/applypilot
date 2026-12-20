@@ -146,13 +146,6 @@ export class Vault {
     return next;
   }
 
-  async addPassphrase(passphrase: string): Promise<Vault> {
-    if (passphrase.length < 10) throw new Error("Use at least 10 characters");
-    const salt = randomBytes(16);
-    const key = await deriveKey(passphrase, salt);
-    return this.rekey(key, { version: 2, mode: "passphrase", salt, iterations: KDF_ITERATIONS, check: await sealJson(key, CHECK, "check"), createdAt: new Date().toISOString() });
-  }
-
   async removePassphrase(): Promise<Vault> {
     const key = await newDeviceKey();
     return this.rekey(key, { version: 2, mode: "device", key, check: await sealJson(key, CHECK, "check"), createdAt: new Date().toISOString() });

@@ -4,6 +4,7 @@ import type { PortalInfo } from "@/lib/portals";
 import { buildJob } from "@/lib/fill/data";
 import { LEARNED_KEY, type LearnResult } from "@/lib/learn";
 import { REPORT_KEY, type PageFillReport } from "@/lib/fill/report";
+import { AiAssist } from "./AiAssist";
 import { Button, Card, cx } from "./ui";
 
 interface ActiveTab {
@@ -20,7 +21,7 @@ const REASON: Record<PageFillReport["needsYou"][number]["reason"], string> = {
   file: "File upload",
 };
 
-export function ThisPage({ goTo }: { goTo: (tab: "profile" | "documents") => void }) {
+export function ThisPage({ goTo }: { goTo: (tab: "profile" | "documents" | "settings") => void }) {
   const [data] = useData();
   const store = useStore();
   const [tab, setTab] = useState<ActiveTab | null>(null);
@@ -118,6 +119,7 @@ export function ThisPage({ goTo }: { goTo: (tab: "profile" | "documents") => voi
       </Card>
 
       {report && <ReportView r={report} goProfile={() => goTo("profile")} onUndo={() => void undoPage()} />}
+      {report && tab?.tabId != null && <AiAssist data={data} tabId={tab.tabId} report={report} onReport={setReport} goSettings={() => goTo("settings")} />}
 
       {learned.length > 0 && (
         <Card title="Learned from you on this page">

@@ -5,10 +5,10 @@
  * - Generates and stores portal passwords (encrypted vault; Chrome offers to save to Google on submit).
  * - Learns from what the user types after a fill, with undo.
  */
-import { generatePassword, rulesFromText, type VaultData } from "@applypilot/core";
+import { CLOUD, ConnectMessage, generatePassword, rulesFromText, type VaultData } from "@applypilot/core";
 import { detectPortal } from "@/lib/portals";
 import { buildJob, type FillJob } from "@/lib/fill/data";
-import { REPORT_KEY, type PageFillReport } from "@/lib/fill/report";
+import { mergeReports, REPORT_KEY, type PageFillReport } from "@/lib/fill/report";
 import { applyLearning, LEARNED_KEY, undoLearning, type LearnResult } from "@/lib/learn";
 import { Vault, vaultMode } from "@/lib/vault/vault";
 
@@ -25,7 +25,7 @@ export default defineBackground(() => {
     void chrome.action.setBadgeTextColor?.({ color: "#15171c" });
   });
 
-  /* ── vault access (device mode only; with a passphrase lock the panel does the work) ── */
+  /* ── vault access (device-key vault; a legacy passphrase vault is unlocked once in the panel) ── */
   let queue: Promise<unknown> = Promise.resolve();
   /** Serialise read-modify-write so two quick learn events can't overwrite each other. */
   function withVault<T>(fn: (v: Vault, d: VaultData) => Promise<T>): Promise<T | { error: "locked" }> {
@@ -39,14 +39,14 @@ export default defineBackground(() => {
   }
   const changed = () => chrome.runtime.sendMessage({ type: "ap:vault-changed" }).catch(() => {});
 
-  async function saveReport(tabId: number, report: PageFillReport) {
-    await chrome.storage.session.set({ [REPORT_KEY(tabId)]: report, [LEARNED_KEY(tabId)]: [] });
+  async function saveReport(tabId: number, report: PageFillReport, keepLearned = false) {
+    await chrome.storage.session.set(keepLearned ? { [REPORT_KEY(tabId)]: report } : { [REPORT_KEY(tabId)]: report, [LEARNED_KEY(tabId)]: [] });
     chrome.runtime.sendMessage({ type: "ap:report-updated", tabId }).catch(() => {});
   }
 
   /* ── on-demand injection (side panel button, any site) ── */
   const pending = new Map<string, (r: { report?: PageFillReport; error?: string }) => void>();
-  async function fillTab(tabId: number, job?: FillJob): Promise<{ report?: PageFillReport; error?: string }> {
+  async function fillTab(tabId: number, job?: FillJob, merge = false): Promise<{ report?: PageFillReport; error?: string }> {
     const j = job ?? (await withVault(async (_v, d) => buildJob(d)));
     if (!j || "error" in j) return { error: "locked" };
     const runId = crypto.randomUUID();
@@ -68,9 +68,37 @@ export default defineBackground(() => {
       return { error: String(e) };
     }
     const r = await result;
-    if (r.report) await saveReport(tabId, r.report);
+    if (r.report && merge) {
+      // a follow-up on the same page (AI match or approved draft): add to the first report
+      const prev = (await chrome.storage.session.get(REPORT_KEY(tabId)))[REPORT_KEY(tabId)] as PageFillReport | undefined;
+      if (prev && prev.url.split("#")[0] === r.report.url.split("#")[0]) r.report = mergeReports(prev, r.report);
+    }
+    if (r.report) await saveReport(tabId, r.report, merge);
     return r;
   }
+
+  /* ── ApplyPilot Cloud: the /connect page hands over a device token ── */
+  chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
+    const fromCloud = sender.origin === CLOUD.origin || (sender.url ?? "").startsWith(CLOUD.origin + "/");
+    const parsed = ConnectMessage.safeParse(msg);
+    if (!fromCloud || !parsed.success) return false;
+    (async () => {
+      // Only accept a token for a connect flow this extension started (one-time state, 15 minutes).
+      const { cloudConnect } = (await chrome.storage.session.get("cloudConnect")) as { cloudConnect?: { state: string; at: number } };
+      if (!cloudConnect || cloudConnect.state !== parsed.data.state || Date.now() - cloudConnect.at > 15 * 60_000) return { ok: false, error: "unexpected" };
+      await chrome.storage.session.remove("cloudConnect");
+      const r = await withVault(async (v, d) => {
+        await v.save({ ...d, cloud: { token: parsed.data.token, email: parsed.data.email, connectedAt: new Date().toISOString() } });
+        return { ok: true };
+      });
+      if ("error" in r) return { ok: false, error: r.error };
+      changed();
+      return { ok: true };
+    })()
+      .then(sendResponse)
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  });
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const tabId = sender.tab?.id;
@@ -103,7 +131,7 @@ export default defineBackground(() => {
       }
 
       case "ap:fill-tab":
-        fillTab(msg.tabId, msg.job).then(sendResponse);
+        fillTab(msg.tabId, msg.job, !!msg.merge).then(sendResponse);
         return true;
 
       case "ap:password": {

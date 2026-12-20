@@ -69,5 +69,7 @@ export function aiSettingsValid(s: AiSettings): boolean {
   const p = presetFor(s.provider);
   if (p.needsKey && !s.apiKey) return false;
   if (s.provider === "openai_compatible" && !s.baseUrl) return false;
+  // these have no sensible default model; the user names one
+  if (["openai", "anthropic", "openai_compatible", "ollama"].includes(s.provider) && !s.model) return false;
   return true;
 }

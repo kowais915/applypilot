@@ -33,7 +33,7 @@ export function Welcome({ compact = false, onFinish }: { compact?: boolean; onFi
   if (store.status === "locked") {
     return (
       <Shell compact={compact}>
-        <p className="text-[15px]">Your vault has a passphrase lock. Open the side panel to unlock it, then come back to this tab.</p>
+        <p className="text-[15px]">Your vault still has a passphrase from an earlier version. Open the side panel and unlock it once (the lock is then removed), then come back to this tab.</p>
       </Shell>
     );
   }

@@ -244,6 +244,24 @@ function record(c: Control) {
 
 /* ───────── fill ───────── */
 
+function isEmpty(el: El): boolean {
+  if (el instanceof HTMLSelectElement) return el.selectedIndex <= 0 || !el.options[el.selectedIndex]?.value;
+  return !el.value;
+}
+
+/** Describe an unmatched field for the AI matcher / drafter (labels and option texts only). */
+function openField(c: Control, norm: string): NonNullable<PageFillReport["open"]>[number] {
+  const long = c.el.tagName === "TEXTAREA";
+  const dateish = c.kind === "date" || /\b(datum|date)\b/i.test(c.label) || /^(tt|dd)\.(mm)\.(jjjj|yyyy)$/i.test((c.el as HTMLInputElement).placeholder ?? "");
+  const kind = c.el instanceof HTMLSelectElement ? "select" : long ? "long" : dateish ? "date" : "text";
+  const options =
+    c.el instanceof HTMLSelectElement
+      ? [...c.el.options].map((o) => o.text.trim()).filter((t) => t && !/^(bitte|please|--|\.\.\.)/i.test(t)).slice(0, 40)
+      : undefined;
+  const max = (c.el as HTMLInputElement | HTMLTextAreaElement).maxLength;
+  return { label: c.label, norm, kind, options, maxLength: max > 0 ? max : undefined, required: c.required };
+}
+
 async function fillOnce(job: FillJob, report: PageFillReport, done: Set<Element>) {
   const data = job.values;
   const controls = discover();
@@ -276,21 +294,31 @@ async function fillOnce(job: FillJob, report: PageFillReport, done: Set<Element>
       continue;
     }
 
-    // value: profile first, then an answer learned from the user on any portal
+    // value: profile first, then an answer learned from the user on any portal,
+    // then (only when the user asked for it on this page) an approved draft or an AI match
     const key = m.key;
     let v: FillValue | undefined = key ? data[key] : undefined;
-    let fromLearned = false;
-    if (!v) {
-      const n = normLabel(c.label);
-      const ans = n ? job.learned.find((a) => a.norm === n) : undefined;
+    let via: "profile" | "learned" | "ai" | "draft" = "profile";
+    const n = normLabel(c.label);
+    if (!v && n) {
+      const ans = job.learned.find((a) => a.norm === n);
+      const draft = job.direct?.find((d) => d.norm === n);
+      const ai = job.aiMap?.find((a) => a.norm === n);
       if (ans) {
         v = { kind: "text", value: ans.value };
-        fromLearned = true;
+        via = "learned";
+      } else if (draft) {
+        v = { kind: "text", value: draft.value };
+        via = "draft";
+      } else if (ai) {
+        v = (data as Record<string, FillValue | undefined>)[ai.key] ?? job.extra?.[ai.key];
+        if (v) via = "ai";
       }
     }
     if (!v) {
       if (key && c.required) report.missing.push({ label: c.label, key });
       else if (!key && c.label && c.required) report.unknown.push({ label: c.label, required: true });
+      if (!key && c.label && n && isEmpty(c.el)) report.open!.push(openField(c, n));
       done.add(c.el);
       continue;
     }
@@ -338,7 +366,7 @@ async function fillOnce(job: FillJob, report: PageFillReport, done: Set<Element>
       shown = value;
     }
     if (ok) {
-      report.filled.push({ label: c.label, key: fromLearned ? "learned" : key!, value: shown });
+      report.filled.push({ label: c.label, key: via === "profile" ? key! : via, value: shown });
       mark(c.pf ?? c.el, YELLOW);
       done.add(c.el);
     }
@@ -414,6 +442,7 @@ export async function fillPage(job: FillJob): Promise<PageFillReport> {
     missing: [],
     unknown: [],
     failed: [],
+    open: [],
   };
   st.busy = true;
   try {
@@ -443,6 +472,7 @@ export async function fillPage(job: FillJob): Promise<PageFillReport> {
   report.missing = uniq(report.missing).map((m) => ({ ...m, label: m.label || FIELD_NAMES[m.key] }));
   report.unknown = uniq(report.unknown);
   report.kept = uniq(report.kept);
+  report.open = uniq(report.open ?? []).filter((o) => !report.filled.some((f) => f.label === o.label));
   watchForLearning();
   return report;
 }

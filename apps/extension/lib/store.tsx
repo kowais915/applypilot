@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { VaultData } from "@applypilot/core";
-import { isLegacyPassphraseVault, Vault, vaultMode } from "./vault/vault";
+import { Vault, vaultMode } from "./vault/vault";
 
 type Status = "loading" | "locked" | "unlocked";
 
@@ -11,17 +11,14 @@ interface Store {
   saving: boolean;
   lastSavedAt: Date | null;
   error: string | null;
+  /** Only for vaults locked with a passphrase by an older version: unlock once, then the lock is removed. */
   unlock(passphrase: string): Promise<void>;
-  lock(): void;
-  addPassphrase(p: string): Promise<void>;
-  removePassphrase(): Promise<void>;
   update(fn: (d: VaultData) => VaultData): void;
   flush(): Promise<void>;
   reset(): Promise<void>;
 }
 
 const Ctx = createContext<Store | null>(null);
-const AUTO_LOCK_MS = 15 * 60 * 1000;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
@@ -33,7 +30,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const vaultRef = useRef<Vault | null>(null);
   const pending = useRef<VaultData | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const idle = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const open = useCallback(async (v: Vault) => {
     vaultRef.current = v;
@@ -42,7 +38,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setStatus("unlocked");
   }, []);
 
-  // No passphrase by default: create or open the device-key vault silently.
+  // The vault opens silently with a key kept on this device. Older versions offered a passphrase
+  // lock; such vaults are unlocked once and converted (see unlock below).
   useEffect(() => {
     (async () => {
       const mode = await vaultMode();
@@ -80,22 +77,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const lock = useCallback(() => {
-    if (vaultRef.current?.mode !== "passphrase") return; // nothing to lock in device mode
-    void flush().finally(() => {
-      vaultRef.current = null;
-      setVault(null);
-      setData(null);
-      setStatus("locked");
-    });
-  }, [flush]);
-
-  const bumpIdle = useCallback(() => {
-    if (vaultRef.current?.mode !== "passphrase") return;
-    if (idle.current) clearTimeout(idle.current);
-    idle.current = setTimeout(lock, AUTO_LOCK_MS);
-  }, [lock]);
-
   const store: Store = {
     status,
     data,
@@ -104,27 +85,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     lastSavedAt,
     error,
     unlock: async (p) => {
-      const legacy = await isLegacyPassphraseVault();
-      let v = await Vault.unlock(p);
-      if (legacy) v = await v.removePassphrase(); // first-build vaults: drop the passphrase for good
+      const v = await (await Vault.unlock(p)).removePassphrase();
       await open(v);
-      bumpIdle();
-    },
-    lock,
-    addPassphrase: async (p) => {
-      await flush();
-      const v = await vaultRef.current!.addPassphrase(p);
-      vaultRef.current = v;
-      setVault(v);
-    },
-    removePassphrase: async () => {
-      await flush();
-      const v = await vaultRef.current!.removePassphrase();
-      vaultRef.current = v;
-      setVault(v);
     },
     update: (fn) => {
-      bumpIdle();
       setData((prev) => {
         if (!prev) return prev;
         const n = fn(prev);

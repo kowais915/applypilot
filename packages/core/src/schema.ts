@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CloudLicense } from "./license";
+import { CloudLinkField } from "./cloud";
 
 /**
  * Data model for ApplyPilot.
@@ -323,8 +323,8 @@ export const VaultData = z.object({
   applications: z.array(Application).default([]),
   learned: z.array(LearnedAnswer).default([]),
   ai: AiSettings.default({}),
-  /** ApplyPilot Cloud license for this browser (Polar key + activation). */
-  cloud: CloudLicense.optional(),
+  /** ApplyPilot Cloud connection for this browser (device token). */
+  cloud: CloudLinkField,
 });
 export type VaultData = z.infer<typeof VaultData>;
 

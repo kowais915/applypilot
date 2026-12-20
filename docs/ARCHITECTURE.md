@@ -35,12 +35,12 @@ The cloud backend (NestJS proxy for DeepSeek, Clerk webhooks, billing, sync) goe
 
 | Store | Key | Value |
 |---|---|---|
-| `meta` | `header` | `{ salt(16B), iterations: 600000, check: Sealed("applypilot-vault-v1") }` (plaintext KDF params) |
+| `meta` | `header` | `{ version: 2, mode: "device", key: CryptoKey (non-extractable), check: Sealed(...) }` |
 | `vault` | `data` | `Sealed(JSON VaultData)` with AAD `"vault"` |
 | `blobs` | `<docId>` | `Sealed(file bytes)` with AAD `"blob:<docId>"` |
 
-- Key is non-extractable and lives only in side-panel memory. It locks after 15 minutes idle or when the panel closes.
-- Wrong passphrase means the `check` decrypt fails. There's no recovery; "Delete vault" is the way out.
+- The AES-GCM key is generated on the device as a non-extractable `CryptoKey` and stored in IndexedDB, so scripts can use it but never read its bytes. There is no passphrase.
+- Vaults from earlier versions that had a passphrase (PBKDF2-SHA256, 600k) are unlocked once in the side panel and re-keyed to device mode.
 - **M2 note:** the background run engine needs file bytes and profile values while the panel may be closed. Plan: the panel stays open during a run (it shows progress anyway) and streams the needed values/files to the content script over a port. That way the key never leaves the panel. If a background-only run is required later, wrap a per-run data key in `chrome.storage.session` (TRUSTED_CONTEXTS only).
 
 ## Schemas

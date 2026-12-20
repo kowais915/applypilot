@@ -1,0 +1,43 @@
+# Publish a GitHub release (or push a tag like v0.2.0) → builds the extension and attaches
+# applypilot-chrome.zip to it. The website's download button points at
+# releases/latest/download/applypilot-chrome.zip.
+name: Release extension
+on:
+  release:
+    types: [published]
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Set extension version from tag
+        run: |
+          TAG="${{ github.event.release.tag_name || github.ref_name }}"
+          V="${TAG#v}"
+          npm pkg set version="$V" -w @applypilot/extension
+      - run: npm run zip:ext
+      - name: Collect zip
+        run: cp apps/extension/.output/*-chrome.zip applypilot-chrome.zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.release.tag_name || github.ref_name }}
+          files: applypilot-chrome.zip
+          generate_release_notes: true
+          body: |
+            **Install (until the Chrome Web Store listing is live):**
+            1. Download `applypilot-chrome.zip` below and unzip it.
+            2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+            3. Click **Load unpacked** and choose the unzipped folder.
+            4. Click the ApplyPilot icon in the toolbar to start setup.

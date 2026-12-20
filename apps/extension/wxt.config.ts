@@ -14,8 +14,10 @@ export default defineConfig({
     permissions: ["storage", "unlimitedStorage", "sidePanel", "activeTab", "scripting", "tabs"],
     // Portals are matched by content scripts; the generic fallback is injected on demand via activeTab.
     // Known portals work out of the box (HISinOne is always under /qisserver/). Other portals: one-click permission request.
-    host_permissions: ["https://my.uni-assist.de/*", "https://mya-backend.uni-assist.de/*", "https://*/qisserver/*", "https://api.polar.sh/*"],
+    host_permissions: ["https://my.uni-assist.de/*", "https://mya-backend.uni-assist.de/*", "https://*/qisserver/*", "https://app.applypilot.owaisbuilds.com/*"],
     optional_host_permissions: ["https://*/*", "http://*/*"],
+    // Lets the ApplyPilot Cloud /connect page hand this extension its device token (and nothing else).
+    externally_connectable: { matches: ["https://app.applypilot.owaisbuilds.com/*"] },
     action: { default_title: "Open ApplyPilot" },
     side_panel: { default_path: "sidepanel.html" },
   },
