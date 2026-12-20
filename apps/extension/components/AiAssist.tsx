@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { buildDraftPrompt, buildMatchPrompt, cleanLabel, fitToLimit, parseMatchReply, type VaultData } from "@applypilot/core";
 import { aiReady, askAi, ensureAiPermission, primeAiPermission } from "@/lib/ai";
+import { startConnect, upgrade } from "@/lib/cloudui";
+import { useData } from "@/lib/store";
 import { buildJob, EXTRA_NAMES, FIELD_NAMES } from "@/lib/fill/data";
 import type { OpenField, PageFillReport } from "@/lib/fill/report";
 import { Button, Card } from "./ui";
@@ -52,14 +54,7 @@ export function AiAssist({ data, tabId, report, onReport, goSettings }: { data: 
 
   return (
     <Card title="AI help on this page">
-      {!ready.ready && (
-        <p className="text-[12px] text-muted">
-          {ready.why}{" "}
-          <button className="font-semibold underline" onClick={goSettings}>
-            Settings
-          </button>
-        </p>
-      )}
+      {!ready.ready && <AiGate data={data} why={ready.why ?? ""} goSettings={goSettings} />}
       {matchable.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-[12px]">
@@ -92,6 +87,43 @@ export function AiAssist({ data, tabId, report, onReport, goSettings }: { data: 
       {msg && <p className="text-[12px]">{msg}</p>}
       {drafting && <Drafter data={data} tabId={tabId} field={drafting} onClose={() => setDrafting(null)} onReport={onReport} />}
     </Card>
+  );
+}
+
+/** Where AI isn't set up yet: the moment to offer Cloud (or the free own-key route). */
+function AiGate({ data, why, goSettings }: { data: VaultData; why: string; goSettings: () => void }) {
+  const [, update] = useData();
+  const p = data.ai.provider;
+  const connected = !!data.cloud;
+  if (p !== "none" && p !== "applypilot_cloud")
+    return (
+      <p className="text-[12px] text-muted">
+        {why}{" "}
+        <button className="font-semibold underline" onClick={goSettings}>
+          Settings
+        </button>
+      </p>
+    );
+  if (connected && data.cloud?.plan === "cloud")
+    return (
+      <Button onClick={() => update((d) => ({ ...d, ai: { ...d.ai, provider: "applypilot_cloud" } }))}>Turn on Cloud AI</Button>
+    );
+  return (
+    <div className="space-y-2 rounded-lg bg-mark/30 p-2.5">
+      <p className="text-[13px] font-semibold">Let AI fill the rest and draft your answers</p>
+      <p className="text-[12px]">ApplyPilot Cloud, $1.99 a month. Or use your own AI key for free.</p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <Button onClick={() => upgrade(connected)}>{connected ? "Upgrade" : "Get Cloud"}</Button>
+        {!connected && (
+          <button className="text-[12px] font-semibold underline" onClick={() => void startConnect(false)}>
+            Sign in
+          </button>
+        )}
+        <button className="text-[12px] underline" onClick={goSettings}>
+          Use my own key
+        </button>
+      </div>
+    </div>
   );
 }
 

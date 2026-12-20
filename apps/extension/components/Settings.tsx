@@ -1,15 +1,12 @@
 import {
   AI_PROVIDERS,
   CLOUD,
-  accountUrl,
   aiSettingsValid,
-  connectUrl,
   disconnectCloud,
-  fetchMe,
   presetFor,
   type AiProviderKind,
-  type CloudMe,
 } from "@applypilot/core";
+import { openAccount, resetCloudMe, startConnect, upgrade, useCloudMe } from "@/lib/cloudui";
 import { askAi, ensureAiPermission, primeAiPermission } from "@/lib/ai";
 import { useData, useStore } from "@/lib/store";
 import { Button, Card, Field, Select, Text } from "./ui";
@@ -37,13 +34,6 @@ function AutoFillSwitch() {
   );
 }
 
-/** Open the cloud /connect page for this extension, remembering a one-time state to check the reply. */
-async function startConnect(upgrade: boolean) {
-  const state = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
-  await chrome.storage.session.set({ cloudConnect: { state, at: Date.now() } });
-  await chrome.tabs.create({ url: connectUrl(chrome.runtime.id, state, { upgrade }) });
-}
-
 const MODEL_HINT: Partial<Record<AiProviderKind, string>> = {
   openai: "The model name from your OpenAI account, e.g. a current mini model.",
   anthropic: "The model name from your Anthropic console, e.g. a current Haiku model.",
@@ -57,35 +47,16 @@ const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleDateString(undefi
 function CloudCard() {
   const [data, update] = useData();
   const link = data.cloud;
-  const [me, setMe] = useState<CloudMe | null>(null);
+  const { me, error } = useCloudMe();
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  // Ask the server for the current plan whenever the card shows (and after connecting).
-  useEffect(() => {
-    if (!link) return setMe(null);
-    let live = true;
-    void fetchMe(link.token).then((r) => {
-      if (!live) return;
-      if (r.ok) {
-        setMe(r.value);
-        setMsg(null);
-        if (r.value.plan !== link.plan) update((d) => (d.cloud ? { ...d, cloud: { ...d.cloud, plan: r.value.plan, checkedAt: new Date().toISOString() } } : d));
-      } else if (r.reason === "revoked") {
-        update((d) => ({ ...d, cloud: undefined }));
-        setMsg("This browser was disconnected from your account.");
-      } else setMsg(r.message);
-    });
-    return () => {
-      live = false;
-    };
-  }, [link?.token]);
 
   async function disconnect() {
     if (!link) return;
     setBusy(true);
     await disconnectCloud(link.token);
-    update((d) => ({ ...d, cloud: undefined }));
+    resetCloudMe();
+    update((d) => ({ ...d, cloud: undefined, ai: d.ai.provider === "applypilot_cloud" ? { ...d.ai, provider: "none" } : d.ai }));
     setBusy(false);
     setMsg("Disconnected. Your subscription isn't affected.");
   }
@@ -96,24 +67,19 @@ function CloudCard() {
       {!link ? (
         <>
           <p className="text-[12px] text-muted">
-            Filling works without an account. Cloud adds AI help for ${CLOUD.priceUsd} a month: you create an account, pay, and this browser connects by itself.
+            Filling works without an account. Cloud adds AI that matches unknown fields and drafts long answers, for ${CLOUD.priceUsd} a month.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => void startConnect(true)}>Get Cloud</Button>
+            <Button onClick={() => upgrade(false)}>Get Cloud</Button>
             <Button variant="ghost" onClick={() => void startConnect(false)}>
-              Already have Cloud? Sign in
+              Sign in
             </Button>
           </div>
         </>
       ) : (
         <>
           <p className="text-[12px]">
-            Connected{link.email ? ` as ${link.email}` : ""}.{" "}
-            {plan === "cloud" ? (
-              <b>Cloud is on.</b>
-            ) : plan === "free" ? (
-              <span>No Cloud subscription yet.</span>
-            ) : null}
+            Signed in{link.email ? ` as ${link.email}` : ""}. {plan === "cloud" ? <b>Cloud is on.</b> : plan === "free" ? <span>Free plan.</span> : null}
           </p>
           {me?.plan === "cloud" && (
             <p className="text-[12px] text-muted">
@@ -121,17 +87,17 @@ function CloudCard() {
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            {plan !== "cloud" && <Button onClick={() => void chrome.tabs.create({ url: accountUrl("/upgrade") })}>Get Cloud (${CLOUD.priceUsd}/mo)</Button>}
-            <Button variant="ghost" onClick={() => void chrome.tabs.create({ url: accountUrl("/account") })}>
+            {plan !== "cloud" && <Button onClick={() => upgrade(true)}>Upgrade (${CLOUD.priceUsd}/mo)</Button>}
+            <Button variant="ghost" onClick={openAccount}>
               Account
             </Button>
             <Button variant="ghost" disabled={busy} onClick={() => void disconnect()}>
-              Disconnect
+              Sign out
             </Button>
           </div>
         </>
       )}
-      {msg && <p className="text-[12px]">{msg}</p>}
+      {(msg || error) && <p className="text-[12px]">{msg ?? error}</p>}
     </Card>
   );
 }

@@ -9,6 +9,7 @@ import { Documents } from "@/components/Documents";
 import { Tracker } from "@/components/Tracker";
 import { Settings } from "@/components/Settings";
 import { cx } from "@/components/ui";
+import { AccountChip } from "@/components/AccountChip";
 
 const TABS = [
   ["page", "This page"],
@@ -54,10 +55,11 @@ export default function App() {
           <div className="flex items-center gap-2">
             <img src="/icon/32.png" alt="" className="h-6 w-6 rounded-[5px]" />
             <span className="font-semibold">ApplyPilot</span>
+            <span className="text-[10px] text-muted" title="Your data is encrypted on this device">
+              {store.error ? <span className="text-red-700">save failed</span> : store.saving ? "saving…" : "🔒"}
+            </span>
           </div>
-          <span className="font-mono text-[10px] text-muted">
-            {store.error ? <span className="text-red-700">save failed</span> : store.saving ? "saving…" : store.lastSavedAt ? "🔒 saved" : "🔒 encrypted"}
-          </span>
+          <AccountChip />
         </div>
         <nav className="flex gap-0.5 px-2 pt-2">
           {TABS.map(([id, label]) => (

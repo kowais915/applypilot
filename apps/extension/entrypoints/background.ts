@@ -88,7 +88,9 @@ export default defineBackground(() => {
       if (!cloudConnect || cloudConnect.state !== parsed.data.state || Date.now() - cloudConnect.at > 15 * 60_000) return { ok: false, error: "unexpected" };
       await chrome.storage.session.remove("cloudConnect");
       const r = await withVault(async (v, d) => {
-        await v.save({ ...d, cloud: { token: parsed.data.token, email: parsed.data.email, connectedAt: new Date().toISOString() } });
+        // first time on Cloud with no AI chosen: use Cloud's AI, so it works without a trip to Settings
+        const ai = d.ai.provider === "none" ? { ...d.ai, provider: "applypilot_cloud" as const } : d.ai;
+        await v.save({ ...d, ai, cloud: { token: parsed.data.token, email: parsed.data.email, connectedAt: new Date().toISOString() } });
         return { ok: true };
       });
       if ("error" in r) return { ok: false, error: r.error };
