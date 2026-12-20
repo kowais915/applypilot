@@ -85,13 +85,13 @@ function Hero() {
       <Wrap className="relative">
         <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr] lg:items-end">
           <h1 className="display text-[60px] sm:text-[96px] lg:text-[104px]">
-            <span className="marker">Every field filled.</span>
+            <span className="marker">Uni applications,</span>
             <br />
-            <span className="text-pen">Submit stays yours.</span>
+            <span className="text-pen">filled in for you.</span>
           </h1>
           <div className="max-w-md lg:pb-3">
             <p className="text-[19px] leading-[1.55] text-ink-2">
-              ApplyPilot fills German university portals from one profile, including uni-assist and HISinOne. It works through every page, uploads the right PDFs, and stops right before Submit with a report of what it did.
+              ApplyPilot fills German university portals like <span className="whitespace-nowrap">uni-assist</span> and HISinOne with your details and documents. You check everything, then press Submit yourself.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
               <GetButton size="lg" tone="pen" />
