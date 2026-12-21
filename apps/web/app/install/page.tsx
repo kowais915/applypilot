@@ -20,7 +20,7 @@ export default function Install() {
       <p className="mt-5 text-[18px] leading-[1.6] text-ink-2">
         ApplyPilot isn’t in the Chrome Web Store yet, so for now you install it yourself. It takes about a minute, and updates are a new download from the same link.
       </p>
-      <a href={SITE.downloadUrl} className="mt-8 inline-flex items-center gap-2 rounded-full bg-ink px-7 py-4 text-[17px] font-semibold text-white hover:bg-black">
+      <a href="/download" className="mt-8 inline-flex items-center gap-2 rounded-full bg-ink px-7 py-4 text-[17px] font-semibold text-white hover:bg-black">
         Download applypilot-chrome.zip
       </a>
       <ol className="mt-12 space-y-4">

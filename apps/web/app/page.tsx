@@ -284,11 +284,11 @@ function Pricing() {
     "Report with screenshots, exportable as PDF",
     "Encrypted vault on your device",
     "Application and deadline tracker",
-    "Use your own AI key",
+    "AI help with your own key, or a model on your own computer",
   ];
   const cloud = [
     "Everything in Free",
-    "AI included: matching unknown fields and drafting long answers",
+    "AI included, no key or setup: fills fields it doesn’t recognise and drafts long answers",
     "Up to 100 AI requests a day",
     "One account for all your browsers",
     "Cancel any time",
@@ -296,13 +296,16 @@ function Pricing() {
   return (
     <section id="pricing" className="py-24 sm:py-32">
       <Wrap>
-        <H2 className="max-w-3xl">Free to use. A dollar ninety-nine if you want the AI.</H2>
+        <H2 className="max-w-3xl">ApplyPilot is free. Only the AI costs money.</H2>
+        <p className="mt-6 max-w-2xl text-[18px] leading-[1.6] text-ink-2">
+          Filling forms, the tracker, your documents: all free, for good. The AI is different. Every AI request costs me money, and so does the server that runs it. So if you want to use my AI, it’s $1.99 a month, which just about covers that. Rather not pay? Use your own AI key or a model on your own computer, and everything stays free. It’s open source, so you can even host the whole thing yourself.
+        </p>
         <div className="mt-14 grid gap-6 md:grid-cols-2">
           <Plan name="Free" price="$0" note="forever" items={free} cta={<GetButton />} />
           <Plan
             name="Cloud"
             price={`$${SITE.cloudPriceUsd}`}
-            note="per month"
+            note="a month, to cover the AI and server"
             items={cloud}
             featured
             cta={
@@ -391,6 +394,7 @@ function Faq() {
     ["What if it fills something wrong?", "Uncertain answers are flagged in the report with a link straight to the field. Every value is read back after filling, and the page’s own error messages are picked up too."],
     ["What about passwords?", "When you register, ApplyPilot creates a strong password that fits the portal’s rules, keeps it encrypted in your vault, and Chrome offers to save it to your Google account. Next time it fills the login for you. You can always type your own instead."],
     ["Will it make a second account by mistake?", "It checks your saved accounts first. If you already have one on that portal, it takes you to the login instead. The final Create account click is always yours."],
+    ["Why does Cloud cost money if ApplyPilot is free?", "Because the AI isn’t free to run. Each request goes to a paid AI service, and the server has to stay up. $1.99 a month covers that; it isn’t a profit machine. If you’d rather not pay, put your own AI key in Settings, or run a model on your own computer with Ollama. ApplyPilot itself is free either way."],
     ["Is it connected to uni-assist or any university?", "No. ApplyPilot is independent software. It doesn’t change how portals work or take payments for them, and you’re responsible for what you submit."],
   ];
   return (

@@ -44,7 +44,8 @@ export default function Privacy() {
           <b>To an AI provider, only if you choose one and press an AI button:</b> to match fields, the labels of fields it couldn’t match (for example “Geburtsort”) and the names of the profile fields you have, never the values. To draft a long answer, the question plus only the details you tick (for example your latest degree). With your own key this goes straight from your browser to the provider you chose; with Cloud it goes through our server.
         </li>
       </ul>
-      <p className="mt-3">ApplyPilot has no server on the free plan, uses no analytics or tracking, and never sells or shares your data.</p>
+      <p className="mt-3">The ApplyPilot extension has no server on the free plan, uses no analytics or tracking, and never sells or shares your data.</p>
+      <p className="mt-3">When you download ApplyPilot from this website, our server adds one to a daily download count. That count is all it keeps: no IP address, no cookie, nothing that could identify you. The website itself uses no analytics.</p>
 
       <H>Cloud plan</H>
       <p className="mt-3">Cloud is optional. Nothing on this page changes unless you sign up.</p>

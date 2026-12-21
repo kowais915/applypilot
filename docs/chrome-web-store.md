@@ -29,7 +29,7 @@ ApplyPilot fills German university applications for you, and stops right before 
 Applying to master's programmes in Germany means typing the same forty fields into uni-assist and a different university portal every time, in two languages, with a different grade scale on each. ApplyPilot does that part.
 
 HOW IT WORKS
-• Drop in your CV, transcripts and language certificate. ApplyPilot reads your name, date of birth, nationality, grades and test scores from them, and asks only for what's missing.
+• Drop in your CV, transcripts and language certificate. ApplyPilot reads your name, date of birth, nationality, address, grades and test scores from them, and asks only for what's missing. Documents you add later fill in what's still empty.
 • Open your university's application page. On uni-assist and HISinOne portals the form fills itself as soon as it opens. On other portals, press "Fill this page".
 • Check the report: what was filled, what still needs you. One click on Undo puts everything back.
 
@@ -38,6 +38,8 @@ WHAT IT DOES FOR YOU
 • Converts your grade to the German scale (modified Bavarian formula).
 • Creates a strong password when you register on a portal, keeps it encrypted, and lets Chrome offer to save it to your Google account.
 • Learns: when you fill a field it couldn't, it remembers the answer for next time.
+• Finds programmes with you: on DAAD's International Programmes database, press "Add to ApplyPilot" on any programme to save its deadline, fees, requirements and whether it has an NC (limited places). Programmes without an NC are listed first.
+• Explains German forms: a short English line under German field names, from a built-in glossary or Chrome's on-device translator.
 • Tracks your applications, portal accounts and deadlines.
 • Optional AI, only when you click: matches fields it doesn't recognise (the AI sees field names, never your answers) and drafts long answers like motivation letters from details you choose, for you to edit. Use ApplyPilot Cloud or your own key (DeepSeek, OpenAI, Anthropic, OpenAI-compatible, Ollama, or Chrome's built-in AI).
 
