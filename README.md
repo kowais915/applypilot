@@ -48,6 +48,7 @@ Load manually: `chrome://extensions` → Developer mode → **Load unpacked** �
 | | Free | Cloud ($1.99/mo) |
 |---|---|---|
 | Autofill, uploads, report, tracker | ✓ | ✓ |
+| Add programmes from DAAD International Programmes (deadline, fees, NC) | ✓ | ✓ |
 | Encrypted local vault | ✓ | ✓ |
 | Bring your own AI key (DeepSeek, OpenAI, Anthropic, OpenAI-compatible, Ollama, Chrome AI) | ✓ | ✓ |
 | DeepSeek AI included (rate-limited) | | ✓ |

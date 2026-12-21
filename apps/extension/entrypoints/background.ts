@@ -11,6 +11,19 @@ import { buildJob, type FillJob } from "@/lib/fill/data";
 import { mergeReports, REPORT_KEY, type PageFillReport } from "@/lib/fill/report";
 import { applyLearning, LEARNED_KEY, undoLearning, type LearnResult } from "@/lib/learn";
 import { Vault, vaultMode } from "@/lib/vault/vault";
+import { DAAD_ORIGIN, daadToProgramme, parseDaadPage } from "@applypilot/core";
+import { z } from "zod";
+
+/** What the DAAD content script may send (it runs on a public website: checked, size-capped). */
+const DaadPageMsg = z.object({
+  id: z.string().regex(/^\d{1,9}$/),
+  url: z.string().url().max(500),
+  title: z.string().max(300).optional(),
+  subtitle: z.string().max(300).optional(),
+  degreeLine: z.string().max(200).optional(),
+  pairs: z.array(z.object({ label: z.string().max(200), text: z.string().max(6000), links: z.array(z.string().max(500)).max(20) })).max(120),
+});
+const EU = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "CH"]);
 
 export default defineBackground(() => {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(console.error);
@@ -189,6 +202,48 @@ export default defineBackground(() => {
             chrome.runtime.sendMessage({ type: "ap:report-updated", tabId }).catch(() => {});
           }
           return { result };
+        }).then(sendResponse);
+        return true;
+
+      /* ── DAAD International Programmes → Tracker ── */
+      case "ap:daad-known":
+        withVault(async (_v, d) => {
+          const ids = new Set<string>((msg.ids as string[]) ?? []);
+          const known: Record<string, string> = {};
+          for (const p of d.programmes) if (p.source === "daad" && p.sourceId && ids.has(p.sourceId)) known[p.sourceId] = p.admission ?? "unknown";
+          return { known };
+        }).then((r) => sendResponse("error" in r ? { known: {} } : r));
+        return true;
+
+      case "ap:daad-add": {
+        if (!sender.url?.startsWith(DAAD_ORIGIN + "/")) return false; // only the DAAD content script
+        const page = DaadPageMsg.safeParse(msg.page);
+        if (!page.success) {
+          sendResponse({ ok: false, error: "bad_page" });
+          return false;
+        }
+        withVault(async (v, d) => {
+          const eu = EU.has(d.profile.personal.nationality ?? "");
+          const parsed = parseDaadPage(page.data, new Date().toISOString().slice(0, 10), eu);
+          const existing = d.programmes.find((p) => p.source === "daad" && p.sourceId === parsed.sourceId);
+          const prog = daadToProgramme(parsed, existing, () => crypto.randomUUID());
+          const programmes = existing ? d.programmes.map((p) => (p === existing ? prog : p)) : [...d.programmes, prog];
+          await v.save({ ...d, programmes });
+          changed();
+          return { ok: true as const, status: existing ? ("updated" as const) : ("added" as const), admission: prog.admission ?? "unknown", deadline: prog.deadline };
+        }).then((r) => sendResponse("error" in r ? { ok: false, error: r.error } : r));
+        return true;
+      }
+
+      case "ap:daad-remove":
+        if (!sender.url?.startsWith(DAAD_ORIGIN + "/")) return false;
+        withVault(async (v, d) => {
+          const programmes = d.programmes.filter((p) => !(p.source === "daad" && p.sourceId === msg.id));
+          if (programmes.length !== d.programmes.length) {
+            await v.save({ ...d, programmes });
+            changed();
+          }
+          return { ok: true };
         }).then(sendResponse);
         return true;
 

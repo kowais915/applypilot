@@ -3,6 +3,7 @@
  * Heuristic, no AI. Every hit carries its source and is shown to the user to confirm,
  * so nothing reaches a portal unconfirmed (rule 6: never invent data).
  */
+import { resolveCountry } from "./countries";
 import { dmyToIso } from "./dates";
 import type { DocumentLabel } from "./schema";
 
@@ -14,6 +15,12 @@ export type ExtractKey =
   | "dateOfBirth"
   | "nationality"
   | "placeOfBirth"
+  | "countryOfBirth"
+  | "gender"
+  | "street"
+  | "postalCode"
+  | "city"
+  | "addressCountry"
   | "institution"
   | "degreeType"
   | "subject"
@@ -100,6 +107,43 @@ function guessNameFromTop(text: string): { first: string; last: string } | null 
   return null;
 }
 
+/** "(+92) 3001234567" → "+92 3001234567"; "0049 …" → "+49 …" */
+function cleanPhone(raw: string): string {
+  return raw.replace(/^\((\+?\d{1,3})\)/, "$1").replace(/^\(/, "").replace(/^00/, "+").replace(/\s+/g, " ").trim();
+}
+
+const DEGREE_LEAD = /^(?:(?:BSC|BS|BE|BENG|MSC|MS|B\.?\s?Sc\.?|M\.?\s?Sc\.?|Bachelor|Master)\b[^A-Z]*(?:\([^)]*\))?\s*(?:in|of|IN|OF)\s+)?(?:[A-Z&]{2,}\s+)+(?=[A-Z][a-z])/;
+
+/** Keep just the school's name from a CV line like "BSC IN COMPUTER ENGINEERING Ghulam Ishaq Khan Institute … (2019)". */
+export function cleanInstitution(line: string): string {
+  const parts = line.split(/\s[–—-]\s|\s\|\s/);
+  let s = parts.find((p) => /University|Universität|Institute|College|Hochschule|School of/.test(p)) ?? line;
+  s = s.replace(/^[^A-Za-zÄÖÜ]+/, "").replace(DEGREE_LEAD, "");
+  s = s.replace(/^(?:Bachelor|Master)[^–—-]*?\bin\s+[A-Z][a-z]+(?:\s[A-Z][a-z]+)?\s+(?=[A-Z][a-z]+\s(?:[A-Z][a-z]+\s){0,4}(?:University|Institute|College))/, "");
+  return s.replace(/\s+\(?\d{4}.*$/, "").trim().slice(0, 120);
+}
+
+/** "Post office Mardan Road, 23200, Mardan, Pakistan (Home)" / "Musterstr. 5, 10115 Berlin, Germany" → parts. */
+export function splitAddress(raw: string | null): { street?: string; postalCode?: string; city?: string; country?: string } | null {
+  if (!raw) return null;
+  const parts = raw.replace(/\s*\([^)]*\)\s*$/, "").split(/\s*,\s*/).map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const out: { street?: string; postalCode?: string; city?: string; country?: string } = {};
+  const last = resolveCountry(parts[parts.length - 1]);
+  if (last) {
+    out.country = last;
+    parts.pop();
+  }
+  const pcIdx = parts.findIndex((p) => /^\d{4,6}\b/.test(p));
+  if (pcIdx < 0) return null; // no postcode: too ambiguous to split
+  const m = /^(\d{4,6})\s*(.*)$/.exec(parts[pcIdx]!)!;
+  out.postalCode = m[1];
+  out.city = m[2] || parts[pcIdx + 1];
+  out.street = parts.slice(0, pcIdx).join(", ") || undefined;
+  if (!out.city) return null;
+  return out;
+}
+
 export function extractProfile(docs: DocText[]): Hit[] {
   const hits: Hit[] = [];
   const add = (key: ExtractKey, value: string | null | undefined, source: string, confidence: Hit["confidence"] = "medium") => {
@@ -124,13 +168,37 @@ export function extractProfile(docs: DocText[]): Hit[] {
 
     // ── identity / contact ──
     add("email", /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.exec(t)?.[0], src, "high");
-    const phone = /(?:\+|00)\d{1,3}[\s-]?\(?\d{1,4}\)?(?:[\s-]?\d{2,4}){2,4}/.exec(t)?.[0];
-    add("phone", phone?.replace(/^00/, "+"), src, "high");
+    const phone = /\(?(?:\+|00)\d{1,3}\)?[\s-]?\(?\d{1,4}\)?(?:[\s-]?\d{2,4}){2,4}/.exec(t)?.[0];
+    add("phone", phone ? cleanPhone(phone) : null, src, "high");
 
     const dobRaw = labelled(t, "date of birth|birth date|d\\.?o\\.?b\\.?|geburtsdatum|born(?: on)?", DATE_RX);
     add("dateOfBirth", dobRaw ? parseAnyDate(dobRaw) : null, src, "high");
     add("nationality", labelled(t, "nationality|citizenship|staatsangehörigkeit", "([A-Z][a-zA-Z]+(?:[ \\t][A-Z][a-zA-Z]+)?)"), src, "high");
-    add("placeOfBirth", labelled(t, "place of birth|birthplace|geburtsort", "([A-Z][a-zA-Z]+(?:[ ,\\t]+[A-Z][a-zA-Z]+)?)"), src);
+    const pob = labelled(t, "place of birth|birthplace|geburtsort", "([A-Z][a-zA-Z]+(?:[ ,\\t]+[A-Z][a-zA-Z]+)?)");
+    if (pob) {
+      // "Mardan, Pakistan" → place "Mardan", country of birth PK
+      const m = /^(.+?),\s*([^,]+)$/.exec(pob);
+      const cc = m ? resolveCountry(m[2]) : null;
+      add("placeOfBirth", cc ? m![1] : pob, src);
+      if (cc) add("countryOfBirth", cc, src);
+    }
+    // gender, only where a document states it: "Sex: M", "Gender: Female", IELTS "Date of Birth 18/01/2001  M"
+    const sex =
+      labelled(t, "\\bsex|\\bgender|geschlecht", "(male|female|männlich|weiblich|m|f|w)\\b") ??
+      new RegExp(String.raw`date of birth[ \t:]*` + DATE_RX + String.raw`[ \t]+(M|F)\b`, "i").exec(t)?.[2] ??
+      // IELTS Test Report Form: the sex letter sits before the scheme code ("M  Private Candidate")
+      (/ielts/i.test(t) ? /(?:^|\n)[ \t]*(M|F)[ \t]+(?:Private Candidate|Candidate|Scheme)/.exec(t)?.[1] : undefined) ??
+      null;
+    if (sex) add("gender", /^(m|male|männlich)$/i.test(sex) ? "male" : "female", src, "high");
+    if (d.label === "cv") {
+      const addr = splitAddress(labelled(t, "(?<![Ee]-?mail[ \\t])(?<!IP[ \\t])(?:home |postal )?address|anschrift", "([^\\n]{6,120}?)(?=\\s+\\((?:home|wohnsitz)\\)|\\s{3,}|\\n|$)"));
+      if (addr) {
+        add("street", addr.street, src);
+        add("postalCode", addr.postalCode, src);
+        add("city", addr.city, src);
+        add("addressCountry", addr.country, src);
+      }
+    }
 
     // names only from documents that state them in passport order (not test reports: "KHAN ALI")
     if (["cv", "passport", "transcript", "degree", "degree_transcript_merged"].includes(d.label)) {
@@ -151,12 +219,18 @@ export function extractProfile(docs: DocText[]): Hit[] {
     // ── studies ──
     if (["cv", "transcript", "degree", "degree_transcript_merged"].includes(d.label)) {
       const inst = /^.*\b(?:University|Universität|Institute|College|Hochschule|Technische Universität|School of [A-Z][a-z]+)\b.*$/m.exec(t)?.[0];
-      add("institution", inst?.replace(/^[^A-Za-zÄÖÜ]+/, "").replace(/\s+\(?\d{4}.*$/, "").slice(0, 120), src);
+      add("institution", inst ? cleanInstitution(inst) : null, src);
 
-      const deg = /\b(Bachelor of [A-Z][a-z]+(?: [A-Z][a-z]+)?|Master of [A-Z][a-z]+|B\.?\s?Sc\.?|B\.?\s?S\.?|B\.?\s?E\.?|B\.?\s?Tech\.?|BSCS|BBA)\b(?:[ \t]*(?:\(Hons\.?\))?[ \t]*(?:in|of|,)?[ \t]*([A-Z][A-Za-z&]+(?:[ \t](?:and|&|[A-Z][a-z][A-Za-z]*)){0,4}))?/.exec(t);
+      const deg = /\b(Bachelor of [A-Z][a-z]+(?: [A-Z][a-z]+)?|Master of [A-Z][a-z]+|B\.?\s?Sc\.?|B\.?\s?S\.?|B\.?\s?E\.?|B\.?\s?Tech\.?|BSCS|BBA)\b(?:[ \t]*(?:\((?:Hons\.?|[A-Za-z.]{2,8})\))?[ \t]*(?:in|of|,)?[ \t]*([A-Z][A-Za-z&]+(?:[ \t](?:and|&|[A-Z][a-z][A-Za-z]*)){0,4}))?/.exec(t);
       if (deg) {
         add("degreeType", deg[1]!.replace(/\s+/g, " "), src);
         if (deg[2] && !/University|Institute|College/.test(deg[2])) add("subject", deg[2], src);
+      }
+      // CV headings in capitals: "BSC IN COMPUTER ENGINEERING Ghulam Ishaq Khan Institute…"
+      const capsDeg = /\b(BSC|BS|BE|BENG|MSC|MS|BACHELOR OF [A-Z]+|MASTER OF [A-Z]+)\s+(?:IN|OF)\s+([A-Z][A-Z&]+(?: (?:AND|&|[A-Z]{2,}))*)(?=\s+[A-Z][a-z]|\s*$)/m.exec(t);
+      if (capsDeg) {
+        const title = (w: string) => w.toLowerCase().replace(/\b(?!and\b)[a-z]/g, (c) => c.toUpperCase());
+        add("subject", title(capsDeg[2]!), src);
       }
 
       const cg = /\b(?:C?GPA|CPGA|cumulative grade point average)\s*[:\-]?\s*([0-9](?:\.[0-9]{1,3})?)\s*(?:\/|out of|of)\s*([0-9](?:\.[0-9]{1,2})?)/i.exec(t);

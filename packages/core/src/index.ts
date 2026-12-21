@@ -10,3 +10,4 @@ export * from "./fieldmap";
 export * from "./password";
 export * from "./cloud";
 export * from "./aimatch";
+export * from "./daad";

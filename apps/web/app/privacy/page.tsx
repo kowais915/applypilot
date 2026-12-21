@@ -21,6 +21,7 @@ export default function Privacy() {
       <ul className="mt-3 list-disc space-y-2 pl-5">
         <li>Your profile: name, date and place of birth, nationality, contact details, address, education, grades, language test results and work history.</li>
         <li>Documents you add (for example CV, transcripts, certificates) and the details read from them.</li>
+        <li>Programmes you save from DAAD’s International Programmes database. ApplyPilot reads the public DAAD page in your browser when you press “Add to ApplyPilot” and stores the result with the rest of your data.</li>
         <li>Portal accounts you track, including passwords ApplyPilot creates for you or that you type into a registration form.</li>
         <li>Answers it learns when you fill a field it couldn’t, so it can fill the same question next time.</li>
         <li>Your settings, and an API key if you connect your own AI provider.</li>

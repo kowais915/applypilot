@@ -277,7 +277,7 @@ function CheckStep({ sources, unread, onDone }: { sources: Sources; unread: stri
         <G label="Last name" src={sources["personal.lastName"]} need={!p.lastName}>
           <Text value={p.lastName} onChange={(v) => sp({ lastName: v })} />
         </G>
-        <G label="Gender" need={!p.gender}>
+        <G label="Gender" src={sources["personal.gender"]} need={!p.gender}>
           <Select value={p.gender} onChange={(v) => sp({ gender: v, salutation: v === "male" ? "mr" : v === "female" ? "ms" : p.salutation })} options={[["male", "Male"], ["female", "Female"], ["diverse", "Diverse"], ["unspecified", "Prefer not to say"]]} />
         </G>
         <G label="Date of birth" src={sources["personal.dateOfBirth"]} need={!p.dateOfBirth}>
@@ -286,7 +286,7 @@ function CheckStep({ sources, unread, onDone }: { sources: Sources; unread: stri
         <G label="Place of birth" src={sources["personal.placeOfBirth"]} need={!p.placeOfBirth}>
           <Text value={p.placeOfBirth} onChange={(v) => sp({ placeOfBirth: v })} />
         </G>
-        <G label="Country of birth">
+        <G label="Country of birth" src={sources["personal.countryOfBirth"]}>
           <CountrySelect value={p.countryOfBirth} onChange={(v) => sp({ countryOfBirth: v })} />
         </G>
         <G label="Nationality" src={sources["personal.nationality"]} need={!p.nationality}>
@@ -301,19 +301,19 @@ function CheckStep({ sources, unread, onDone }: { sources: Sources; unread: stri
         <G label="Phone" src={sources["personal.phone"]}>
           <Text type="tel" value={p.phone} onChange={(v) => sp({ phone: v })} placeholder="+92 300 1234567" />
         </G>
-        <G label="Street" need={!p.address.street}>
+        <G label="Street" src={sources["personal.address.street"]} need={!p.address.street}>
           <Text value={p.address.street} onChange={(v) => sa({ street: v })} />
         </G>
         <G label="House number">
           <Text value={p.address.houseNumber} onChange={(v) => sa({ houseNumber: v })} />
         </G>
-        <G label="Postcode" need={!p.address.postalCode}>
+        <G label="Postcode" src={sources["personal.address.postalCode"]} need={!p.address.postalCode}>
           <Text value={p.address.postalCode} onChange={(v) => sa({ postalCode: v })} />
         </G>
-        <G label="City" need={!p.address.city}>
+        <G label="City" src={sources["personal.address.city"]} need={!p.address.city}>
           <Text value={p.address.city} onChange={(v) => sa({ city: v })} />
         </G>
-        <G label="Country you live in" need={!p.address.country}>
+        <G label="Country you live in" src={sources["personal.address.country"]} need={!p.address.country}>
           <CountrySelect value={p.address.country} onChange={(v) => sa({ country: v })} />
         </G>
       </Section>

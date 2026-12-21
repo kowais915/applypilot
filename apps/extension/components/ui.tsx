@@ -137,21 +137,24 @@ export function ListEditor<T extends { id: string }>({
   title,
   render,
   noun,
+  openLast = true,
 }: {
   items: T[];
   onChange: (items: T[]) => void;
   make: () => T;
-  title: (item: T, i: number) => string;
+  title: (item: T, i: number) => ReactNode;
   render: (item: T, set: (patch: Partial<T>) => void) => ReactNode;
   noun: string;
+  /** open the newest item by default (off for long imported lists) */
+  openLast?: boolean;
 }) {
   return (
     <div className="space-y-3">
       {items.length === 0 && <Empty>No {noun} yet.</Empty>}
       {items.map((item, i) => (
-        <details key={item.id} className="group rounded-lg border border-line bg-white" open={i === items.length - 1}>
+        <details key={item.id} className="group rounded-lg border border-line bg-white" open={openLast && i === items.length - 1}>
           <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 font-medium">
-            <span className="truncate">{title(item, i)}</span>
+            <span className="min-w-0 truncate">{title(item, i)}</span>
             <span className="text-muted group-open:rotate-90">›</span>
           </summary>
           <div className="space-y-2.5 border-t border-line p-3">

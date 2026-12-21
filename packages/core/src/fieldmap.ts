@@ -44,7 +44,7 @@ type Rule = [FieldKey, RegExp];
 const RULES: Rule[] = [
   ["emailRepeat", /\b(repeat|confirm|re-?enter|wiederhol|bestatig)\w*\b.*\be-?mail\b|\be-?mail\b.*\b(repeat|confirm|wiederhol|bestatig)/],
   ["email", /\be-?mail\b/],
-  ["secondNationality", /\b(second|weitere|zweite)\b.*\b(nationality|citizenship|staatsangehorigkeit)/],
+  ["secondNationality", /(\b(second|other|weitere|zweite)\b|(^|\s)2(nd|\.)?\s).*\b(nationality|citizenship|staatsangehorigkeit)/],
   ["nationality", /\b(nationality|citizenship|staatsangehorigkeit|staatsburgerschaft)\b/],
   ["countryOfBirth", /\b(country of birth|birth country|geburtsland)\b/],
   ["placeOfBirth", /\b(place of birth|birth ?place|city of birth|geburtsort)\b/],
@@ -53,7 +53,7 @@ const RULES: Rule[] = [
   ["salutation", /\b(salutation|anrede|form of address)\b/],
   ["gender", /\b(gender|sex|geschlecht)\b/],
   ["academicTitle", /\b(academic (degree|title)|akademischer (grad|titel)|^title$|^titel$)\b/],
-  ["firstNames", /\b(first ?names?|given names?|forenames?|vornamen?)\b/],
+  ["firstNames", /\b(first ?names?|given names?|forenames?|vornamen?|rufname)\b/],
   ["lastName", /\b(surname|last ?name|family name|nachname|familienname)\b/],
   ["streetAndNumber", /\b(street and (house )?(no|number)|strasse und hausnummer|strasse\/hausnummer|strasse, hausnummer|address line 1)\b/],
   ["houseNumber", /\b(house (no|number)|hausnummer|hausnr)\b/],

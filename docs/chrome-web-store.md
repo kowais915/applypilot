@@ -6,7 +6,7 @@ Everything to paste is below, in the order the dashboard asks for it. Images are
 
 - A Google account for publishing. Its email is permanent and shown to users; a separate one (e.g. `applypilot.dev@gmail.com`) is a good idea.
 - A card for the one-time $5 developer fee.
-- `applypilot-chrome.zip` (from the GitHub release, or `npm run zip:ext` → `apps/extension/.output/applypilot-0.2.1-chrome.zip`).
+- `applypilot-chrome.zip` (from the GitHub release, or `npm run zip:ext` → `apps/extension/.output/applypilot-0.3.1-chrome.zip`).
 - Privacy policy live at https://applypilot.owaisbuilds.com/privacy (push the updated page first, see step 7).
 
 ## 1. Register
@@ -82,6 +82,7 @@ ApplyPilot fills university application and registration forms from the user's o
 | `tabs` | Reads the current tab's address to show which application portal is open and to match the fill report to that page. |
 | Host permission `https://*/qisserver/*` | HISinOne, the application system most German universities use, always runs under the path /qisserver/ on each university's own domain. This lets ApplyPilot fill those application forms automatically. It runs on no other pages. |
 | Host permission `https://my.uni-assist.de/*`, `https://mya-backend.uni-assist.de/*` | uni-assist is the central application service for international applicants to German universities; ApplyPilot fills its forms. |
+| Content script on `https://www2.daad.de/deutschland/studienangebote/international-programmes/*` | Adds an "Add to ApplyPilot" button to programmes in DAAD's public database of international degree programmes. When the user presses it, ApplyPilot reads that programme's public DAAD page (deadline, fees, requirements, whether admission is restricted) and saves it to the user's local tracker. Nothing is sent anywhere else. |
 | Host permission `https://app.applypilot.owaisbuilds.com/*` | ApplyPilot's own server for the optional Cloud plan: checks the user's subscription and, when the user asks for AI help, forwards that request. Used only after the user connects a Cloud account. |
 | Optional host permissions `https://*/*`, `http://*/*` | Requested one site at a time, only when the user presses "Fill this page" on a university portal that isn't HISinOne or uni-assist. Never granted without the user's click. |
 

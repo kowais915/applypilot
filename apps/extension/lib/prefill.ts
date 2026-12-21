@@ -24,6 +24,18 @@ export function applyHits(d: VaultData, hits: Hit[]): { data: VaultData; sources
   setP("dateOfBirth", "dateOfBirth");
   setP("placeOfBirth", "placeOfBirth");
   setP("nationality", "nationality", (v) => resolveCountry(v) ?? undefined);
+  setP("countryOfBirth", "countryOfBirth");
+  setP("gender", "gender", (v) => (v === "male" || v === "female" ? v : undefined));
+  // home address, only when the profile has none yet
+  if (!p.address.street && !p.address.city && h("city")) {
+    for (const [field, k] of [["street", "street"], ["postalCode", "postalCode"], ["city", "city"], ["country", "addressCountry"]] as const) {
+      const hit = h(k);
+      if (hit) {
+        p.address[field] = hit.value;
+        sources[`personal.address.${field}`] = hit.source;
+      }
+    }
+  }
 
   // degree: fill the first degree, or create one
   const degrees = [...d.profile.degrees];

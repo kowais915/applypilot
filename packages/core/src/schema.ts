@@ -196,6 +196,26 @@ export const Programme = z.object({
   deadline: IsoDate.optional(),
   opensAt: IsoDate.optional(),
   requiredDocuments: z.array(DocumentLabel).default([]),
+  /* facts copied from a listing (DAAD International Programmes); all optional */
+  city: z.string().optional(),
+  language: z.string().optional(),
+  beginning: z.string().optional(),
+  duration: z.string().optional(),
+  tuition: z.string().optional(),
+  semesterContribution: z.string().optional(),
+  /** "open" = no NC (no limit on places); "nc" = restricted admission; "unknown" = the listing doesn't say */
+  admission: z.enum(["open", "nc", "unknown"]).optional(),
+  admissionNote: z.string().optional(),
+  academicRequirements: z.string().optional(),
+  languageRequirements: z.string().optional(),
+  applicationPeriods: z.string().optional(),
+  website: z.string().optional(),
+  contactEmail: z.string().optional(),
+  notes: z.string().optional(),
+  source: z.enum(["manual", "daad"]).optional(),
+  sourceId: z.string().optional(),
+  sourceUrl: z.string().optional(),
+  addedAt: IsoDate.optional(),
 });
 export type Programme = z.infer<typeof Programme>;
 
