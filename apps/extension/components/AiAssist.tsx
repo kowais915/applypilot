@@ -6,6 +6,7 @@ import { useData } from "@/lib/store";
 import { buildJob, EXTRA_NAMES, FIELD_NAMES } from "@/lib/fill/data";
 import type { OpenField, PageFillReport } from "@/lib/fill/report";
 import { Button, Card } from "./ui";
+import { German } from "./German";
 
 const clean = cleanLabel;
 
@@ -71,7 +72,7 @@ export function AiAssist({ data, tabId, report, onReport, goSettings }: { data: 
           <p className="text-[12px] font-semibold">Long answers</p>
           {long.map((f) => (
             <div key={f.norm} className="flex items-start justify-between gap-2 text-[12.5px]">
-              <span className="min-w-0">{clean(f.label)}</span>
+              <German className="min-w-0" text={clean(f.label)} />
               <button
                 className="shrink-0 font-semibold underline disabled:opacity-40"
                 disabled={!ready.ready || !data.ai.useForDrafting}
@@ -184,7 +185,7 @@ function Drafter({ data, tabId, field, onClose, onReport }: { data: VaultData; t
   return (
     <div className="space-y-2 rounded-lg border border-line p-2.5">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[12.5px] font-semibold">{clean(field.label)}</p>
+        <p className="text-[12.5px] font-semibold"><German text={clean(field.label)} /></p>
         <button className="text-[12px] underline" onClick={onClose}>
           Close
         </button>

@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
-import { DOCUMENT_LABEL_NAMES, DocumentLabel, type DocumentMeta } from "@applypilot/core";
+import { DOCUMENT_LABEL_NAMES, DocumentLabel, extractProfile, type DocText, type DocumentMeta, type Profile } from "@applypilot/core";
 import { useData, useStore } from "@/lib/store";
 import { formatBytes, MB, nowIso, pdfPageCount } from "@/lib/files";
 import { storeFile } from "@/lib/docs";
+import { pdfText } from "@/lib/pdftext";
+import { applyHits } from "@/lib/prefill";
 import { Button, Card, Empty, Select } from "./ui";
 
 const LABEL_OPTIONS = DocumentLabel.options.map((l) => [l, DOCUMENT_LABEL_NAMES[l]] as const);
@@ -15,6 +17,8 @@ export function Documents() {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  /** what the last upload added to the profile, with the profile as it was before (for Undo) */
+  const [filled, setFilled] = useState<{ fields: [string, string][]; before: Profile; unread: string[] } | null>(null);
 
   const setDocs = (fn: (d: DocumentMeta[]) => DocumentMeta[]) => update((v) => ({ ...v, documents: fn(v.documents) }));
 
@@ -24,21 +28,46 @@ export function Documents() {
     setErr(null);
     try {
       const added: DocumentMeta[] = [];
+      const texts: DocText[] = [];
+      const unread: string[] = [];
       for (const f of Array.from(files)) {
         if (f.size > 50 * MB) {
           setErr(`${f.name} is over 50 MB and was skipped.`);
           continue;
         }
         const isPdf = f.name.toLowerCase().endsWith(".pdf");
-        const meta = await storeFile(vault, f, "", isPdf ? await pdfPageCount(await f.arrayBuffer()) : undefined);
-        if (meta) added.push(meta);
+        // read the text (as setup does), so the type is guessed from the content and the profile can be filled
+        let text = "";
+        let pages: number | undefined;
+        if (isPdf) {
+          try {
+            const r = await pdfText(await f.arrayBuffer());
+            text = r.text;
+            pages = r.pages;
+          } catch {
+            pages = await pdfPageCount(await f.arrayBuffer());
+          }
+        }
+        const meta = await storeFile(vault, f, text, pages);
+        if (!meta) continue;
+        added.push(meta);
+        if (text.trim().length > 40) texts.push({ fileName: f.name, label: meta.label, text });
+        else if (isPdf) unread.push(f.name);
       }
-      setDocs((d) => {
-        const known = new Set(d.map((x) => x.sha256));
-        const fresh = added.filter((a) => !known.has(a.sha256));
-        if (fresh.length < added.length) setErr("Skipped duplicates you already uploaded.");
-        return [...d, ...fresh];
-      });
+      const hits = texts.length ? extractProfile(texts) : [];
+      // the list to show comes from a snapshot; the store update itself stays a pure function
+      const fresh = (docs: DocumentMeta[]) => {
+        const known = new Set(docs.map((x) => x.sha256));
+        return added.filter((a) => !known.has(a.sha256));
+      };
+      if (fresh(data.documents).length < added.length) setErr("Skipped duplicates you already uploaded.");
+      const preview = applyHits({ ...data, documents: [...data.documents, ...fresh(data.documents)] }, hits);
+      const fields = Object.entries(preview.sources)
+        .filter((e): e is [string, string] => !!e[1])
+        .map(([k, src]) => [fieldName(k), src] as [string, string]);
+      // fill only empty profile fields; never overwrite what's there
+      update((v) => applyHits({ ...v, documents: [...v.documents, ...fresh(v.documents)] }, hits).data);
+      setFilled({ fields, before: data.profile, unread });
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -60,6 +89,13 @@ export function Documents() {
   const patch = (id: string, p: Partial<DocumentMeta>) => setDocs((d) => d.map((x) => (x.id === id ? { ...x, ...p, updatedAt: nowIso() } : x)));
   const docs = data.documents;
 
+  const undoFilled = () => {
+    if (!filled) return;
+    const before = filled.before;
+    update((v) => ({ ...v, profile: before }));
+    setFilled(null);
+  };
+
   return (
     <div className="space-y-3">
       <div
@@ -77,6 +113,31 @@ export function Documents() {
           {busy ? "Encrypting…" : "Choose files"}
         </Button>
       </div>
+      {filled && (filled.fields.length > 0 || filled.unread.length > 0) && (
+        <Card
+          title={filled.fields.length ? `Added to your profile (${filled.fields.length})` : "Couldn't read"}
+          actions={
+            filled.fields.length ? (
+              <button className="text-[12px] font-semibold underline" onClick={undoFilled}>
+                Undo
+              </button>
+            ) : undefined
+          }
+        >
+          {filled.fields.length > 0 && (
+            <ul className="space-y-0.5 text-[12.5px]">
+              {filled.fields.map(([f, src]) => (
+                <li key={f} className="flex justify-between gap-2">
+                  <span>{f}</span>
+                  <span className="truncate text-muted">from {src}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {filled.fields.length > 0 && <p className="text-[12px] text-muted">Only empty fields were filled. Check them in Profile.</p>}
+          {filled.unread.length > 0 && <p className="text-[12px] text-muted">{filled.unread.join(", ")}: scanned, so there's no text to read. Saved as is.</p>}
+        </Card>
+      )}
       {err && <p className="text-[12px] text-warn">{err}</p>}
 
       {docs.length === 0 ? (
@@ -129,4 +190,16 @@ export function Documents() {
       )}
     </div>
   );
+}
+
+const NAMES: Record<string, string> = {
+  firstNames: "First names", lastName: "Surname", email: "Email", phone: "Phone", dateOfBirth: "Date of birth", placeOfBirth: "Place of birth",
+  nationality: "Nationality", countryOfBirth: "Country of birth", gender: "Gender", street: "Street", postalCode: "Postcode", city: "City", country: "Country",
+  institution: "University", subject: "Subject", degree: "Degree", title: "Degree title", grade: "Grade", gradeBest: "Best possible grade", gradePass: "Lowest passing grade",
+  graduationDate: "Graduation date", credits: "Credits (ECTS)", language: "Language test",
+};
+/** "personal.address.city" → "City" */
+function fieldName(key: string): string {
+  const last = key.split(".").pop() ?? key;
+  return NAMES[last] ?? last.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 }

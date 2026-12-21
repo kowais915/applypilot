@@ -49,6 +49,7 @@ Load manually: `chrome://extensions` → Developer mode → **Load unpacked** �
 |---|---|---|
 | Autofill, uploads, report, tracker | ✓ | ✓ |
 | Add programmes from DAAD International Programmes (deadline, fees, NC) | ✓ | ✓ |
+| English help under German labels (glossary + Chrome on-device translator) | ✓ | ✓ |
 | Encrypted local vault | ✓ | ✓ |
 | Bring your own AI key (DeepSeek, OpenAI, Anthropic, OpenAI-compatible, Ollama, Chrome AI) | ✓ | ✓ |
 | DeepSeek AI included (rate-limited) | | ✓ |

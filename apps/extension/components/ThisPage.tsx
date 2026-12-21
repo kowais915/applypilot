@@ -6,6 +6,7 @@ import { LEARNED_KEY, type LearnResult } from "@/lib/learn";
 import { REPORT_KEY, type PageFillReport } from "@/lib/fill/report";
 import { AiAssist } from "./AiAssist";
 import { Button, Card, cx } from "./ui";
+import { German } from "./German";
 
 interface ActiveTab {
   url: string | null;
@@ -126,7 +127,7 @@ export function ThisPage({ goTo }: { goTo: (tab: "profile" | "documents" | "sett
           {learned.map((l) => (
             <div key={l.id} className="flex items-start justify-between gap-2 text-[12.5px]">
               <span>
-                <b>{l.label.replace(/^\*\s*/, "")}</b>
+                <German className="font-bold" text={l.label.replace(/^\*\s*/, "")} />
                 <span className="block text-muted">
                   “{l.saved}” {l.where === "profile" ? "saved to your profile" : "remembered for other portals"}
                 </span>
@@ -170,7 +171,7 @@ function ReportView({ r, goProfile, onUndo }: { r: PageFillReport; goProfile: ()
         <List title="Your turn">
           {r.needsYou.map((n) => (
             <li key={n.label}>
-              <b>{n.label.replace(/^\*\s*/, "")}</b>
+              <German className="font-bold" text={n.label.replace(/^\*\s*/, "")} />
               <span className="block text-muted">{REASON[n.reason]}</span>
             </li>
           ))}
@@ -179,10 +180,10 @@ function ReportView({ r, goProfile, onUndo }: { r: PageFillReport; goProfile: ()
       {(r.missing.length > 0 || r.failed.length > 0) && (
         <List title="Not in your profile yet">
           {r.missing.map((m) => (
-            <li key={m.label}>{m.label.replace(/^\*\s*/, "")}</li>
+            <li key={m.label}><German text={m.label.replace(/^\*\s*/, "")} /></li>
           ))}
           {r.failed.map((m) => (
-            <li key={m.label}>{m.label.replace(/^\*\s*/, "")} <span className="text-muted">(no matching option)</span></li>
+            <li key={m.label}><German text={m.label.replace(/^\*\s*/, "")} /> <span className="text-muted">(no matching option)</span></li>
           ))}
           <li>
             <button className="font-semibold underline" onClick={goProfile}>
@@ -194,7 +195,7 @@ function ReportView({ r, goProfile, onUndo }: { r: PageFillReport; goProfile: ()
       {r.unknown.length > 0 && (
         <List title="Check these">
           {r.unknown.map((u) => (
-            <li key={u.label}>{u.label.replace(/^\*\s*/, "")}</li>
+            <li key={u.label}><German text={u.label.replace(/^\*\s*/, "")} /></li>
           ))}
         </List>
       )}
@@ -203,7 +204,7 @@ function ReportView({ r, goProfile, onUndo }: { r: PageFillReport; goProfile: ()
         <ul className="mt-1.5 space-y-1 text-[12px]">
           {r.filled.map((f) => (
             <li key={f.label} className="flex justify-between gap-2">
-              <span className="truncate">{f.label.replace(/^\*\s*/, "")}</span>
+              <German className="min-w-0" text={f.label.replace(/^\*\s*/, "")} />
               <span className="shrink-0 font-medium">{f.value}</span>
             </li>
           ))}

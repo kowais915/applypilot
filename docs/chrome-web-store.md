@@ -6,7 +6,7 @@ Everything to paste is below, in the order the dashboard asks for it. Images are
 
 - A Google account for publishing. Its email is permanent and shown to users; a separate one (e.g. `applypilot.dev@gmail.com`) is a good idea.
 - A card for the one-time $5 developer fee.
-- `applypilot-chrome.zip` (from the GitHub release, or `npm run zip:ext` → `apps/extension/.output/applypilot-0.3.1-chrome.zip`).
+- `applypilot-chrome.zip` (from the GitHub release, or `npm run zip:ext` → `apps/extension/.output/applypilot-0.3.3-chrome.zip`).
 - Privacy policy live at https://applypilot.owaisbuilds.com/privacy (push the updated page first, see step 7).
 
 ## 1. Register
